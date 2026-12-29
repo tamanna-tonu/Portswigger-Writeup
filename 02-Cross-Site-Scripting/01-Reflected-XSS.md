@@ -578,3 +578,59 @@ Real-World Impact:
 · Account Takeover: Changing the victim's email allows the attacker to trigger password reset and take full control of the account.
 · CSRF Bypass in Bug Bounty: Chaining XSS with CSRF turns a medium/low issue into a Critical (P1) exploit.
 · Mitigation: Fix the XSS (output encoding, CSP), use SameSite cookies, and require password confirmation for sensitive actions.
+
+
+## 🧪 Lab 23: Reflected XSS with AngularJS sandbox escape without strings (Expert Level)
+
+Concept: 
+The application uses AngularJS (legacy 1.x) and reflects user input inside an AngularJS expression context. To solve the lab, we must escape the AngularJS sandbox and execute alert():
+
+    The $eval function is unavailable.
+    We cannot use any string literals (single/double quotes) in AngularJS expressions.
+
+
+
+Methodology:
+
+    Identified that AngularJS expressions are evaluated from the search parameter.
+    Since quotes (' or ") are blocked/unavailable, string creation must rely on JavaScript constructors and methods like toString().constructor.
+    AngularJS's sandbox uses the charAt() method to inspect characters and filter dangerous tokens.
+    Overwrote String.prototype.charAt with [].join to break the sandbox character-checking mechanism.
+    Used String.fromCharCode() with ASCII codes to build the payload string without quotes.
+    Leveraged AngularJS's orderBy filter to evaluate the constructed expression.
+
+
+
+Payload Used (URL-encoded):
+```text
+/?search=1&toString().constructor.prototype.charAt%3d[].join;[1]|orderBy:toString().constructor.fromCharCode(120,61,97,108,101,114,116,40,49,41)=1
+You sent
+Decoded Payload:
+/search=1&toString().constructor.prototype.charAt=[].join;[1]|orderBy:toString().constructor.fromCharCode(120,61,97,108,101,114,116,40,49,41)=1
+You sent
+ASCII Breakdown for fromCharCode:
+
+· 120 = x
+· 61 = =
+· 97, 108, 101, 114, 116 = alert
+· 40 = (
+· 49 = 1
+· 41 = )
+· Resulting string: x=alert(1)
+
+Explanation:
+
+· toString().constructor.prototype.charAt=[].join overwrites charAt() so AngularJS's sandbox fails to inspect characters properly.
+· toString().constructor.fromCharCode(...) constructs x=alert(1) without using any quote characters.
+· [1]|orderBy:... forces AngularJS's orderBy filter to evaluate the payload.
+· Leading 1& and trailing =1 make the overall expression syntactically valid.
+
+Real-World Impact:
+
+· Legacy AngularJS 1.x applications (still found in enterprise admin panels and banks) are vulnerable to sandbox bypasses even when quotes and $eval are blocked.
+· Attackers can execute arbitrary JavaScript in the victim's browser, steal document.cookie, hijack sessions, or perform CSRF-less state-changing actions.
+
+Key Takeaway:
+
+· Blacklisting quotes (', ") does not prevent code execution; fromCharCode() and constructor chains can bypass string restrictions.
+· Client-side sandboxes are not a security boundary. Migrating away from legacy AngularJS is mandatory.

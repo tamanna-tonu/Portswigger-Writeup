@@ -679,3 +679,39 @@ Mitigation:
 · Migrate away from legacy AngularJS (1.x).
 · Use a strict CSP with nonces/hashes and avoid unsafe-eval/unsafe-inline.
 · Properly encode and sanitize reflected user inputs.
+
+
+## 🧪 Lab 24: Reflected XSS with event handlers and href attributes blocked (Practitioner Level)
+
+Concept: 
+The application reflects user input into the HTML context. A Web Application Firewall (WAF) blocks all common event handlers (e.g., onerror, onload, onclick) and the href attribute. To solve the lab, we must find an allowed tag/attribute combination that can execute JavaScript without using blocked syntax.
+
+Methodology:
+
+    Tested standard payloads (<script>, <img onerror>) and event handlers; all were blocked.
+    Identified that SVG-related tags (<svg>, <a>, <animate>, <text>) are not blocked.
+    Used SVG's <animate> element to dynamically set the href attribute on the parent <a> tag at runtime, bypassing the WAF's static blocking of href.
+    Added <text> to display clickable text for user interaction.
+
+
+
+Payload Used:
+```html
+<svg><a><animate attributeName=href values=javascript:alert(1) /><text x=20 y=20>Click me</text></a>
+You sent
+Explanation:
+
+· <svg> switches the browser into the SVG namespace where animation tags are supported.
+· <animate attributeName=href values=javascript:alert(1) /> dynamically sets the href attribute of the <a> tag to javascript:alert(1) at runtime, bypassing the WAF which blocks static href attributes.
+· <text>Click me</text> renders clickable text that executes the JavaScript when clicked.
+
+Real-World Impact:
+
+· WAF blacklists are easily bypassed using less common SVG/MathML elements and dynamic attribute manipulation.
+· Attackers can inject phishing links or execute javascript: payloads (e.g., stealing document.cookie) even when href is blocked.
+
+Mitigation:
+
+· Do not rely solely on blacklist-based WAFs.
+· Apply context-aware HTML encoding to all reflected inputs.
+· Enforce a strict Content Security Policy (CSP) that disallows javascript: URIs and inline execution.

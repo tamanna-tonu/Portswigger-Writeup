@@ -715,3 +715,43 @@ Mitigation:
 · Do not rely solely on blacklist-based WAFs.
 · Apply context-aware HTML encoding to all reflected inputs.
 · Enforce a strict Content Security Policy (CSP) that disallows javascript: URIs and inline execution.
+
+
+## 🧪 Lab 25: Reflected XSS in a JavaScript URL with some characters blocked (Expert Level)
+
+Concept: 
+The application reflects user input inside a javascript: URL within an anchor tag's href attribute. Parentheses () and spaces are blocked. To solve the lab, we must break out of the existing JavaScript context and execute alert(1337) without using blocked characters.
+
+Methodology:
+
+    Identified the reflection point inside javascript:fetch('/analytics', {method:'post',body:'/post%3fpostId%3d...'}).finally(_ => window.location = '/').
+    Since () and spaces are blocked, we used an arrow function to create a block for throw, replaced spaces with /**/ comments, and leveraged window.onerror to invoke alert.
+    Forced string conversion of window (which calls toString) to trigger the function.
+
+
+
+Payload Used (Decoded):
+```javascript
+'},x=x=>{throw/**/onerror=alert,1337},toString=x,window+'',{x:'
+You sent
+URL-Encoded Payload:
+/post?postId=5&%27},x=x=%3E{throw/**/onerror=alert,1337},toString=x,window%2b%27%27,{x:%27
+You sent
+Explanation:
+
+· '}, breaks out of the existing object/string context.
+· x=x=>{throw/**/onerror=alert,1337} defines an arrow function that assigns alert to window.onerror and throws 1337.
+· toString=x sets window.toString to this function.
+· window+'' coerces window to a string, triggering toString(), which executes the function and invokes onerror → alert(1337).
+· Clicking the "Back to blog" link triggers the javascript: URL.
+
+Real-World Impact:
+
+· Blacklist filters (blocking parentheses/spaces) are insufficient. JavaScript language quirks (arrow functions, throw, onerror, type coercion) can bypass restrictions.
+· Demonstrates the importance of deep JavaScript knowledge in advanced XSS exploitation.
+
+Mitigation:
+
+· Never place user input directly into javascript: URLs.
+· Use strict CSP that disallows javascript: URIs.
+· Apply context-aware output encoding.

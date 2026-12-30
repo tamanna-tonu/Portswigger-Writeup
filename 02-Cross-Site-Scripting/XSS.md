@@ -681,7 +681,7 @@ Mitigation:
 · Properly encode and sanitize reflected user inputs.
 
 
-## 🧪 Lab 24: Reflected XSS with event handlers and href attributes blocked (Practitioner Level)
+## 🧪 Lab 24: Reflected XSS with event handlers and href attributes blocked (Expert Level)
 
 Concept: 
 The application reflects user input into the HTML context. A Web Application Firewall (WAF) blocks all common event handlers (e.g., onerror, onload, onclick) and the href attribute. To solve the lab, we must find an allowed tag/attribute combination that can execute JavaScript without using blocked syntax.
